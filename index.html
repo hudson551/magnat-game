@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resurs Magnati: guruh simulyatori</title>
+<style>
+:root{--bg:#f4f6f8;--fg:#15202b;--cd:#fff;--mu:#5d6a78;--ac:#0b7a75;--bd:#d8dee5;--bad:#c0392b;--ok:#1b8a4b;--wn:#fff3d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161c;--fg:#e8edf2;--cd:#19222b;--mu:#97a4b2;--ac:#3cc6bd;--bd:#2b3743;--bad:#ff7a6b;--ok:#5fd68c;--wn:#3a3220}}
+:root[data-theme="dark"]{--bg:#10161c;--fg:#e8edf2;--cd:#19222b;--mu:#97a4b2;--ac:#3cc6bd;--bd:#2b3743;--bad:#ff7a6b;--ok:#5fd68c;--wn:#3a3220}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:880px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0}h2{font-size:17px;margin:0 0 8px}
+section{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0}
+.mu{color:var(--mu)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--bd)}
+.row:first-of-type{border-top:0}.row .mu{margin-left:auto}
+button{font:inherit;border:0;border-radius:8px;padding:8px 12px;background:var(--ac);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ac);border:1px solid var(--ac)}button:disabled{opacity:.45;cursor:default}
+input,select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);max-width:100%}
+.bdg{background:var(--ok);color:#fff;border-radius:99px;padding:2px 8px;font-size:12px}
+.ev{background:var(--wn);border-radius:8px;padding:8px 10px;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.opt{border:1px solid var(--bd);border-radius:10px;padding:10px;display:block;cursor:pointer}
+.opt:has(input:checked){border-color:var(--ac);outline:2px solid var(--ac)}
+.opt input{margin-right:6px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+</style></head>
+<body><main id="app">Yuklanmoqda…</main>
+<script src="/game.js"></script>
+<script>
+const {R,CAP,CO,EV,ROLES,LV,risk,calc}=GM;
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const M=n=>(n<0?'−':'')+Math.abs(n).toFixed(1)+' mln';
+const app=document.getElementById('app');
+let host=false,G=null,P={},T={},D={},DR={},nameVal='',selL=1,selE=0,err='';
+const team=k=>Object.entries(P).filter(([,p])=>p.team===k);
+const used=()=>Object.keys(CO).filter(k=>team(k).length);
+const roi=t=>(t.cash-CO[t.k].s)/CO[t.k].s*100;
+function R2(){requestAnimationFrame(draw)}
+
+function board(){
+ let h='<section><h2>Korxonalar</h2><div class="tw"><table><tr><th>Korxona</th><th>Jamoa</th><th>Kapital</th><th>O‘sish</th><th>Holat</th></tr>';
+ for(const k in CO){const c=CO[k],t=T[k]&&{...T[k],k},n=team(k).length;
+  h+=`<tr><td>${c.i} ${c.n}</td><td>${n}/${CAP}</td><td>${t?M(t.cash):'—'}</td><td>${t?roi(t).toFixed(0)+'%':'—'}</td><td>${t&&t.final?(t.caught?'<span class="bad">❌ aniqlandi</span>':'<span class="ok">✅ o‘tdi</span>'):''}</td></tr>`}
+ return h+'</table></div></section>'}
+
+function joinView(){
+ let h=`<section><h2>O‘yinga qo‘shiling</h2><p><input id="nm" maxlength="24" placeholder="Ismingiz" value="${E(nameVal)}"></p><div class="grid">`;
+ for(const k in CO){const c=CO[k],n=team(k).length;
+  h+=`<div class="opt"><b>${c.i} ${c.n}</b><div class="mu">${n}/${CAP} o‘rin</div><p><button data-a="join" data-k="${k}" ${n>=CAP?'disabled':''}>Shu korxonaga kirish</button></p></div>`}
+ return h+'</div></section>'}
+
+function teamView(m){
+ const k=m.team,c=CO[k],dir=DR[k]?.uid,ph=G.phase,mem=team(k);
+ let h=`<section><h2>${c.i} ${c.n}: jamoangiz (${mem.length}/${CAP})</h2>`;
+ h+=mem.map(([id,p])=>`<div class="row"><b>${E(p.name)}</b>${id===uid?' (siz)':''}${id===dir?' <span class="bdg">✔ Rahbar</span>':''}<span class="mu">${E(p.role||'')}</span>${ph!=='done'&&id!==dir?`<button class="ghost" data-a="ap" data-id="${id}">✔ Rahbar qilish</button>`:''}</div>`).join('');
+ h+=`<p>Sizning rolingiz: <select data-a="role"><option value="">— tanlang —</option>${ROLES.map(r=>`<option ${m.role===r?'selected':''}>${r}</option>`).join('')}</select></p>`;
+ if(!dir)h+='<p class="mu">Rahbar hali tayinlanmagan. Jamoa kelishib, bir kishini “✔ Rahbar qilish” tugmasi bilan tayinlasin.</p>';
+ return h+'</section>'}
+
+function playView(m){
+ const k=m.team,c=CO[k],r=G.round,ev=EV[r-1],dir=DR[k]?.uid,isD=dir===uid,d=D[k+'_'+r],t=T[k]||{hist:[],hid:0,tf:0,cash:c.s};
+ let h=`<section><h2>Raund ${r}/${R}</h2><div class="ev">${ev.t}</div>`;
+ if(isD){
+  h+='<p><b>Siz rahbarsiz ✔.</b> Ishlab chiqarish darajasini tanlang:</p><div class="grid">';
+  h+=[0,1,2].map(l=>`<label class="opt"><input type="radio" name="lv" value="${l}" ${selL==l?'checked':''}><b>${LV[l]}</b> ${c.u[l].toLocaleString('en-US')} ${c.un}${l==2?'<div class="mu">xarajat ×1,3</div>':''}</label>`).join('')+'</div>';
+  h+=`<p>Soliq deklaratsiyasi: <select data-a="ev">${[0,25,50].map(v=>`<option value="${v}" ${selE==v?'selected':''}>${v?'Bazaning '+v+'% ini yashirish (xavfli!)':'Halol, to‘liq deklaratsiya'}</option>`).join('')}</select></p>`;
+  h+=`<button data-a="sub">${d?'✅ Qaror qabul qilindi (o‘zgartirish)':'Qarorni tasdiqlash'}</button>`}
+ else if(dir)h+=`<p>Rahbar qarori: <b>${d?LV[d.lvl]+(d.ev?', soliqning '+d.ev+'% yashirilgan':', halol deklaratsiya'):'hali yo‘q'}</b>. Rahbarga maslahat bering!</p>`;
+ else h+='<p class="bad">Rahbar tayinlanmagan: qaror berilmasa, “o‘rta, halol” avtomatik tanlanadi.</p>';
+ h+=roleCard(m.role,k,ev,t)+'</section>';
+ if(t.hist.length)h+=`<section><h2>Oldingi raundlar</h2><div class="tw"><table><tr><th>#</th><th>Daromad</th><th>Sof foyda</th><th>To‘langan soliq</th></tr>${t.hist.map(x=>`<tr><td>${x.r}</td><td>${M(x.rev)}</td><td>${M(x.net)}</td><td>${M(x.tax)}</td></tr>`).join('')}</table></div></section>`;
+ return h}
+
+function roleCard(role,k,ev,t){
+ const rs=[0,1,2].map(l=>calc(k,l,ev,0));let x;
+ if(role==='Buxgalter')x='To‘liq soliq: '+rs.map((r,i)=>LV[i]+' '+M(r.tax)).join(', ')+'.';
+ else if(role==='Ishlab chiqarish boshlig‘i')x='Soliqqacha foyda: '+rs.map((r,i)=>LV[i]+' '+M(r.pre)).join(', ')+'.';
+ else if(role==='Sotuv menejeri')x=`Bozor: narx ×${ev.pm}, xarajat ×${ev.cm}. Daromad: `+rs.map((r,i)=>LV[i]+' '+M(r.rev)).join(', ')+'.';
+ else if(role==='Yurist'){const s=t.sh||0;x=`Hozirgacha yashirilgan ulush: ${(s*100).toFixed(0)}%. Yakuniy tekshiruvda aniqlanish ehtimoli: ${(risk(s)*100).toFixed(0)}%; har raundda 25% yashirsangiz ~${(risk(.25)*100).toFixed(0)}%, 50% yashirsangiz ~${(risk(.5)*100).toFixed(0)}%. Aniqlansa: yashirilgan soliqning 3 baravari jarima va g‘alabadan chetlatish.`}
+ else x=`Kapital: ${M(t.cash)}. Oxirgi sof foyda: ${t.hist.length?M(t.hist[t.hist.length-1].net):'—'}. Tahlil qilib, rahbarga yordam bering.`;
+ return `<div class="ev"><b>${E(role||'Rol tanlanmagan')}:</b> ${x}</div>`}
+
+function resultView(){
+ const ts=Object.entries(T).map(([k,t])=>({...t,k}));
+ let h='<section><h2>Yakuniy natijalar</h2>';
+ if(G.phase==='ready')return h+'<p>Barcha raundlar tugadi. Yakuniy soliq tekshiruvi kutilmoqda…</p></section>';
+ const ok=ts.filter(t=>!t.caught&&t.cash>0).sort((a,b)=>roi(b)-roi(a)),w=ok[0];
+ h+=w?`<p style="font-size:18px">🏆 G‘olib: <b>${CO[w.k].i} ${CO[w.k].n}</b> (kapital o‘sishi ${roi(w).toFixed(0)}%)</p>`:'<p>Tekshiruvdan o‘tgan foydali korxona yo‘q.</p>';
+ h+='<div class="tw"><table><tr><th>Korxona</th><th>Kapital</th><th>O‘sish</th><th>Yashirilgan ulush</th><th>Ehtimol</th><th>Natija</th></tr>';
+ for(const t of ts.sort((a,b)=>roi(b)-roi(a)))h+=`<tr><td>${CO[t.k].i} ${CO[t.k].n}</td><td>${M(t.cash)}</td><td>${roi(t).toFixed(0)}%</td><td>${t.tf?(t.hid/t.tf*100).toFixed(0):0}%</td><td>${((t.p||0)*100).toFixed(0)}%</td><td>${t.caught?`<span class="bad">❌ aniqlandi, jarima ${M(t.pen)}</span>`:'<span class="ok">✅ tekshiruvdan o‘tdi</span>'}</td></tr>`;
+ return h+'</table></div></section>'}
+
+function hostView(){
+ const ph=G.phase;let h='<section><h2>🎛 Boshqaruvchi paneli</h2>';
+ if(ph==='lobby')h+=`<p>${Object.keys(P).length} ishtirokchi, ${used().length} korxona. Jamoalar to‘lgach boshlang.</p><button data-a="start" ${used().length?'':'disabled'}>▶ O‘yinni boshlash</button>`;
+ if(ph==='play'){const n=used().filter(k=>D[k+'_'+G.round]).length;h+=`<p>Raund ${G.round}: ${n}/${used().length} korxona qaror berdi.</p><button data-a="close">⏭ Raundni yakunlash</button>`}
+ if(ph==='ready')h+='<button data-a="audit">🕵️ Yakuniy tekshiruvni boshlash</button>';
+ return h+' <button class="ghost" data-a="reset">↺ Qayta boshlash</button></section>'}
+
+function draw(){
+ if(!G){app.textContent='Yuklanmoqda…';return}
+ if(document.activeElement&&document.activeElement.id==='nm')return;
+ const m=P[uid],ph=G.phase;
+ const st={lobby:'Korxonani tanlang, jamoa tuzing va rahbar tayinlang.',play:`Raund ${G.round}/${R}: jamoa bilan maslahatlashib qaror qiling.`,ready:'Raundlar tugadi: tekshiruv boshlanadi.',done:'O‘yin yakunlandi.'}[ph];
+ let h=`<h1>🏭 Resurs Magnati</h1><p class="mu">${st}</p>`+(err?`<p class="bad">${E(err)}</p>`:'');
+ if(host)h+=hostView();
+ h+=board();
+ if(!host){
+  if(!m)h+=ph==='lobby'?joinView():'<section>O‘yin allaqachon boshlangan. Siz kuzatuvchisiz.</section>';
+  else{h+=teamView(m);if(ph==='play')h+=playView(m)}}
+ if(ph==='ready'||ph==='done')h+=resultView();
+ if(!host)h+='<p class="mu"><button class="ghost" data-a="hl">🔑 Boshqaruvchi kirishi</button></p>';
+ app.innerHTML=h}
+
+app.addEventListener('input',e=>{if(e.target.id==='nm')nameVal=e.target.value});
+app.addEventListener('change',e=>{const a=e.target.dataset.a;
+ if(e.target.name==='lv')selL=+e.target.value;
+ if(a==='ev')selE=+e.target.value;
+ if(a==='role')send({t:'role',r:e.target.value})});
+app.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.a;err='';
+ if(a==='join'){const n=nameVal.trim();if(!n){err='Avval ismingizni yozing.';return R2()}send({t:'join',k:b.dataset.k,name:n})}
+ else if(a==='ap')send({t:'ap',id:b.dataset.id});
+ else if(a==='sub')send({t:'sub',lvl:selL,ev:selE});
+ else if(a==='hl'){const k=prompt('Boshqaruvchi kaliti:');if(k){try{localStorage.setItem('hk',k)}catch(_){}send({t:'host',key:k})}}
+ else if(a==='reset'){if(confirm('Barcha ma’lumotlar o‘chiriladi. Davom etasizmi?'))send({t:'reset'})}
+ else send({t:a});
+ R2()});
+let ws,uid='';
+try{uid=localStorage.getItem('uid')||''}catch(_){}
+if(!uid){uid=Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem('uid',uid)}catch(_){}}
+const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
+function conn(){
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+ ws.onopen=()=>{send({t:'hello',id:uid});let k='';try{k=localStorage.getItem('hk')||''}catch(_){}if(k)send({t:'host',key:k})};
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='state'){G=m.G;P=m.P;T=m.T;DR=m.DR;D=m.D;host=m.host;R2()}};
+ ws.onclose=()=>setTimeout(conn,2000)}
+conn();
+</script></body></html>
