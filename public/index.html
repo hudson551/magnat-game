@@ -51,7 +51,7 @@ function joinView(){
  return h+'</div></section>'}
 
 function teamView(m){
- const k=m.team,c=CO[k],dir=DR[k]?.uid,ph=G.phase,mem=team(k);
+ const k=m.team,c=CO[k],dir=DR[k],ph=G.phase,mem=team(k);
  let h=`<section><h2>${c.i} ${c.n}: jamoangiz (${mem.length}/${CAP})</h2>`;
  h+=mem.map(([id,p])=>`<div class="row"><b>${E(p.name)}</b>${id===uid?' (siz)':''}${id===dir?' <span class="bdg">✔ Rahbar</span>':''}<span class="mu">${E(p.role||'')}</span>${ph!=='done'&&id!==dir?`<button class="ghost" data-a="ap" data-id="${id}">✔ Rahbar qilish</button>`:''}</div>`).join('');
  h+=`<p>Sizning rolingiz: <select data-a="role"><option value="">— tanlang —</option>${ROLES.map(r=>`<option ${m.role===r?'selected':''}>${r}</option>`).join('')}</select></p>`;
@@ -59,7 +59,7 @@ function teamView(m){
  return h+'</section>'}
 
 function playView(m){
- const k=m.team,c=CO[k],r=G.round,ev=EV[r-1],dir=DR[k]?.uid,isD=dir===uid,d=D[k+'_'+r],t=T[k]||{hist:[],hid:0,tf:0,cash:c.s};
+ const k=m.team,c=CO[k],r=G.round,ev=EV[r-1],dir=DR[k],isD=dir===uid,d=D[k+'_'+r],t=T[k]||{hist:[],hid:0,tf:0,cash:c.s};
  let h=`<section><h2>Raund ${r}/${R}</h2><div class="ev">${ev.t}</div>`;
  if(isD){
   h+='<p><b>Siz rahbarsiz ✔.</b> Ishlab chiqarish darajasini tanlang:</p><div class="grid">';
